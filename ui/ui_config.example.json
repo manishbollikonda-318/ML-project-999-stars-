@@ -1,0 +1,72 @@
+{
+  "app_title": "Portable AI",
+  "llm_endpoint": "http://127.0.0.1:8080/v1",
+  "llm_vision_endpoint": "http://127.0.0.1:8081/v1",
+  "comfy_endpoint": "http://127.0.0.1:8188",
+  "llm_profile": "vision",
+  "default_model": "local-qwen",
+  "default_mode": "fast",
+  "auto_skills": false,
+  "verify_default": false,
+  "copilot_interval_sec": 5,
+  "skills_source_dir": "./skills_library",
+  "system_prompt": "You are a helpful, concise local AI assistant. Reply naturally and conversationally to greetings (like 'hi' or 'hello'), and give clear, direct, accurate answers to questions. When writing code, always wrap it in fenced Markdown code blocks with the language tag (such as ```python or ```javascript), preserve strict 4-space indentation, and keep any brief explanation outside the code block.",
+  "style_examples": [],
+  "temperature": 0.4,
+  "top_p": 0.9,
+  "repeat_penalty": 1.05,
+  "max_tokens": 3072,
+  "generation_defaults": {
+    "workflow": "sdxl_turbo_create_api.json",
+    "edit_workflow": "sdxl_turbo_edit_api.json",
+    "video_workflow": "ltx_video_fp8_api.json",
+    "width": 512,
+    "height": 512,
+    "steps": 4
+  },
+  "quick_presets": [
+    {
+      "label": "Analyze photo or video",
+      "mode": "fast",
+      "prompt": "Describe what you see in this attachment in detail."
+    },
+    {
+      "label": "Create image (FLUX)",
+      "mode": "image",
+      "prompt": "Cinematic golden hour portrait of a futuristic portable AI lab desk, soft warm light, 35mm lens"
+    },
+    {
+      "label": "Edit an image (Kontext)",
+      "mode": "edit",
+      "prompt": "Change the background to a neon cyberpunk street at night while keeping the subject intact"
+    },
+    {
+      "label": "Create video (LTX)",
+      "mode": "video",
+      "prompt": "Smooth drone shot gliding over misty pine mountains at sunrise, golden light"
+    },
+    {
+      "label": "Write Python code",
+      "mode": "fast",
+      "prompt": "Write a clean, well-documented Python function to:"
+    },
+    {
+      "label": "\ud83d\udee1\ufe0f Security Audit",
+      "mode": "fast",
+      "prompt": "Perform a defensive cybersecurity audit on the attached code/config/screen: identify any OWASP Top 10 flaws (SQLi, XSS, CORS/CSP misconfigurations, hardcoded secrets, path traversal, or insecure permissions) and provide concrete remediation patches."
+    }
+  ],
+  "theme": {
+    "mode": "light",
+    "bg_primary": "#ffffff",
+    "bg_secondary": "#f0f4f9",
+    "bg_card": "#f0f4f9",
+    "bg_hover": "#282a2c",
+    "text_primary": "#1f1f1f",
+    "text_muted": "#5f6368",
+    "accent": "#1a73e8",
+    "accent_hover": "#174ea6",
+    "border_color": "#dce1e8",
+    "border_radius": "16px"
+  }
+}

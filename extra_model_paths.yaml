@@ -1,0 +1,13 @@
+portable_ai:
+    base_path: models/
+    is_default: true
+    checkpoints: checkpoints/
+    diffusion_models: diffusion_models/
+    unet: diffusion_models/
+    text_encoders: text_encoders/
+    clip: |
+        clip/
+        text_encoders/
+    vae: vae/
+    loras: loras/
+    llm: llm/

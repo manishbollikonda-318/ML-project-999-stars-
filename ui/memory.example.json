@@ -1,0 +1,9 @@
+{
+  "user_preferences": [
+    "Keep code concise, portable (relative paths only), and production-ready."
+  ],
+  "project_facts": [
+    "Local endpoints: llama-server on :8080, ComfyUI on :8188, Web UI on :8000."
+  ],
+  "custom_instructions": ""
+}

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Portable AI</title>
+  <link rel="stylesheet" href="/static/theme.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- COLLAPSIBLE LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <button class="icon-btn" id="toggleSidebarBtn" title="Toggle sidebar">☰</button>
+        <button class="new-chat-pill hide-collapsed" id="newChatBtn">
+          <span>＋</span><span>New chat</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label hide-collapsed">Recent</div>
+      <div class="history-list hide-collapsed" id="historyList"></div>
+
+      <div class="sidebar-bottom">
+        <button class="nav-btn active" data-view="chat" title="Chat">
+          <span>💬</span><span class="hide-collapsed">Chat</span>
+        </button>
+        <button class="nav-btn" data-view="studio" title="Image & Video Studio">
+          <span>🎨</span><span class="hide-collapsed">Image &amp; Video Studio</span>
+        </button>
+        <button class="nav-btn" data-view="training" title="Offline Self-Updating Brain">
+          <span>🧠</span><span class="hide-collapsed">Training</span>
+        </button>
+        <button class="nav-btn" id="openSkillsBrowserBtn" title="Browse Skills">
+          <span>🧩</span><span class="hide-collapsed">Skills (<span id="sidebarSkillsCount">0</span>)</span>
+        </button>
+        <button class="nav-btn" data-view="system" title="System, Storage & Audit">
+          <span>💾</span><span class="hide-collapsed">System &amp; Audit</span>
+        </button>
+        <button class="nav-btn" data-view="settings" title="Settings & Memory">
+          <span>⚙️</span><span class="hide-collapsed">Settings &amp; Memory</span>
+        </button>
+        <button class="nav-btn" id="themeToggleBtn" title="Toggle Dark/Light Theme">
+          <span>🌗</span><span class="hide-collapsed">Dark / Light</span>
+        </button>
+
+        <div class="status-footer hide-collapsed">
+          <button class="status-pill-btn" id="statusPopoverBtn">
+            <span class="dots">
+              <span class="dot" id="llmDot"></span><span>LLM</span>
+              <span class="dot" id="comfyDot"></span><span>Comfy</span>
+            </span>
+            <span id="storageMini">--</span>
+          </button>
+          <div class="status-popover" id="statusPopover">
+            <div class="row" style="justify-content:space-between;">
+              <span>Local LLM (:8080)</span>
+              <strong id="llmStatusText">Offline</strong>
+            </div>
+            <div class="row" style="justify-content:space-between;">
+              <span>ComfyUI (:8188)</span>
+              <strong id="comfyStatusText">Offline</strong>
+            </div>
+            <div>
+              <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+                <span>USB Storage</span>
+                <span id="storageText">--</span>
+              </div>
+              <div class="storage-bar-bg">
+                <div class="storage-bar-fill" id="storageBar"></div>
+              </div>
+            </div>
+            <button class="btn secondary" id="refreshStatusBtn" style="padding:5px 10px;font-size:12px;">Refresh Status</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main">
+      <header class="topbar-slim">
+        <button class="icon-btn" id="mobileMenuBtn" title="Menu" style="display:none;">☰</button>
+        <div class="brand-pill">
+          <span id="brandTitle">Portable AI</span>
+          <select id="headerModelSelect" class="header-model-select" title="Switch local LLM profile on :8080">
+            <option value="qwen3-8b">Qwen3-8B (Coding &amp; Chat)</option>
+            <option value="qwen3-vl-4b">Qwen3-VL-4B (Vision &amp; Screen)</option>
+          </select>
+          <span class="model-chip" id="activeModelChip">Offline Local</span>
+        </div>
+        <button class="icon-btn mobile-new-chat-btn" id="mobileNewChatBtn" title="New chat" style="display:none;">＋</button>
+      </header>
+
+      <!-- VIEW 1: GEMINI-STYLE CHAT CANVAS -->
+      <section class="view active" id="view-chat">
+        <div class="chat-canvas" id="chatCanvas">
+          <div class="chat-column" id="chatColumn">
+            <div class="welcome-screen" id="welcomeScreen">
+              <h1 class="welcome-title">Hello, how can I help today?</h1>
+              <p class="welcome-sub">100% offline — vision, live screen share, 1,400+ routed skills, FLUX/Kontext editing, LTX video &amp; OWASP guardrails.</p>
+              <div class="suggestion-chips" id="presetsBar"></div>
+            </div>
+            <div id="messagesContainer" style="display:flex;flex-direction:column;gap:18px;"></div>
+          </div>
+        </div>
+
+        <!-- FLOATING PILL PROMPT BAR -->
+        <div class="prompt-dock">
+          <div class="prompt-pill" id="promptPill">
+            <div class="skill-autocomplete" id="skillAutocomplete"></div>
+            <div class="attachments-strip" id="attachmentsStrip"></div>
+            <textarea
+              id="chatInput"
+              class="prompt-textarea"
+              rows="1"
+              placeholder="Ask anything, type /skill to search skills, or drop any file..."
+            ></textarea>
+
+            <div class="prompt-controls">
+              <div class="prompt-left">
+                <button class="icon-btn" id="plusMenuBtn" title="Attach Photo, Video, PDF, or Code File">＋</button>
+                <button class="icon-btn" id="shareScreenBtn" title="Share Screen with Vision AI">🖥️</button>
+                <button class="pill-toggle" id="autoSkillsToggle" title="Auto-route top 1-2 Antigravity skills (off by default)">⚡ Auto-Skills</button>
+                <button class="pill-toggle" id="verifyToggle" title="Maker-Judge verification pass + syntax validation">✓ Verify</button>
+                <button class="pill-toggle" id="securityAuditToggle" title="Defensive OWASP Security Audit mode">🛡️ Audit</button>
+                <input type="file" id="mediaFileInput" multiple style="display:none;" />
+              </div>
+
+              <div class="prompt-right">
+                <select id="modeSelect" class="mode-select" title="Generation / Reasoning Mode">
+                  <option value="fast">⚡ Fast</option>
+                  <option value="thinking">🧠 Thinking</option>
+                  <option value="laptop">💻 Laptop</option>
+                  <option value="image">🎨 Create Image</option>
+                  <option value="edit">🪄 Edit Image</option>
+                  <option value="video">🎬 Create Video</option>
+                </select>
+                <button class="send-circle-btn" id="sendChatBtn" title="Send">↑</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: IMAGE & VIDEO STUDIO -->
+      <section class="view" id="view-studio">
+        <div class="page-wrap">
+          <div class="view-header">
+            <h2>Image &amp; Video Studio (ComfyUI)</h2>
+            <button class="btn secondary" id="refreshStudioBtn">Refresh Workflows &amp; Outputs</button>
+          </div>
+          <div class="row">
+            <div class="card col" style="max-width:420px;display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <label>Output Type</label>
+                <select id="studioTypeSelect">
+                  <option value="image" selected>🖼️ Image (Auto: Create or Edit)</option>
+                  <option value="video">🎬 Video (LTX-Video Offline)</option>
+                </select>
+              </div>
+              <div>
+                <label>1. Upload Image (Optional — leave empty to create from text)</label>
+                <div class="dropzone" id="studioDropzone">
+                  <div class="muted" id="studioDropLabel">Tap or drop an image to edit / enhance</div>
+                  <input type="file" id="studioImageInput" accept="image/*" style="display:none;" />
+                </div>
+                <div id="studioRefPreview" style="display:none;margin-top:8px;align-items:center;gap:8px;">
+                  <img id="studioRefImg" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color);" />
+                  <span id="studioRefName" class="muted" style="flex:1;"></span>
+                  <button class="btn secondary" id="studioClearRefBtn" style="padding:4px 10px;font-size:11px;width:auto;">Clear</button>
+                </div>
+              </div>
+              <div>
+                <label>2. Describe Your Image</label>
+                <textarea id="wfPrompt" class="field" rows="3" placeholder="Describe the image you want to create, or how to edit your uploaded image..."></textarea>
+              </div>
+              <div>
+                <label>3. How Many Images</label>
+                <select id="wfBatchSize">
+                  <option value="1" selected>1 image (fastest)</option>
+                  <option value="2">2 images</option>
+                  <option value="3">3 images</option>
+                  <option value="4">4 images</option>
+                </select>
+              </div>
+              <details class="thought-box" style="margin:0;">
+                <summary>Advanced Settings (Optional)</summary>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+                  <div>
+                    <label>Workflow (auto-selected by default)</label>
+                    <select id="wfSelect"></select>
+                  </div>
+                  <div>
+                    <label>Negative Prompt</label>
+                    <input type="text" id="wfNegPrompt" placeholder="blurry, distorted, low quality" />
+                  </div>
+                  <div class="row">
+                    <div class="col" style="min-width:90px;"><label>Width</label><input type="number" id="wfWidth" value="512" step="64" /></div>
+                    <div class="col" style="min-width:90px;"><label>Height</label><input type="number" id="wfHeight" value="512" step="64" /></div>
+                  </div>
+                  <div class="row">
+                    <div class="col" style="min-width:90px;"><label>Steps</label><input type="number" id="wfSteps" value="4" min="1" max="100" /></div>
+                    <div class="col" style="min-width:130px;"><label>Seed (-1 = Random)</label><input type="number" id="wfSeed" value="-1" /></div>
+                  </div>
+                </div>
+              </details>
+              <button class="btn" id="queueComfyBtn">Generate Image</button>
+              <div id="comfyProgressWrap" style="display:none;flex-direction:column;gap:6px;">
+                <div class="storage-bar-bg"><div class="storage-bar-fill" id="comfyProgressBar" style="width:10%;transition:width 0.4s ease;"></div></div>
+                <div id="comfyProgress" class="muted">Idle</div>
+              </div>
+            </div>
+
+            <div class="card col" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="font-weight:600;">Outputs Gallery (./outputs)</div>
+              <div class="gallery" id="outputsGallery"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2B: OFFLINE TRAINING BRAIN -->
+      <section class="view" id="view-training">
+        <div class="page-wrap">
+          <div class="view-header">
+            <h2>Offline Training &amp; Knowledge Base</h2>
+            <div class="row">
+              <button class="btn secondary" id="refreshTrainedBtn">Refresh Knowledge</button>
+              <a class="btn" id="exportLoraBtn" href="/api/training/export" download="training_dataset_lora.jsonl" style="text-decoration:none;">Export LoRA JSONL</a>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="card col" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="margin:0;">1. Quick Rule / Persona Trainer</h3>
+              <div>
+                <label>Rule or Persona Instruction</label>
+                <textarea id="trainRuleInput" class="field" rows="3" placeholder="e.g. Always use FastAPI with Pydantic v2 and type hints."></textarea>
+              </div>
+              <div class="row">
+                <div class="col" style="min-width:140px;">
+                  <label>Rule Action</label>
+                  <select id="trainRuleMode">
+                    <option value="append">Append to System Prompt</option>
+                    <option value="replace">Replace System Prompt</option>
+                  </select>
+                </div>
+              </div>
+              <div><label>Optional Few-Shot User Example</label><input id="trainRuleUserEx" placeholder="User prompt example..." /></div>
+              <div><label>Optional Few-Shot Assistant Example</label><textarea id="trainRuleAsstEx" class="field" rows="2" placeholder="Ideal assistant response..."></textarea></div>
+              <div class="row" style="align-items:center;justify-content:space-between;">
+                <button class="btn" id="applyTrainRuleBtn">Apply &amp; Rewrite AI Rules</button>
+                <span class="muted" id="trainRuleStatus"></span>
+              </div>
+            </div>
+
+            <div class="card col" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="margin:0;">2. Upload .md / Skills / Repo Docs to Train</h3>
+              <div class="dropzone" id="trainDropzone">
+                <div class="muted">Tap or drop <code>.md</code>, <code>.txt</code>, <code>.py</code>, <code>.js</code>, <code>.json</code>, <code>.pdf</code> files (works on Mac &amp; Phone)</div>
+                <input type="file" id="trainFileInput" multiple style="display:none;" />
+              </div>
+              <div id="trainQueueList" class="muted">No files queued yet.</div>
+              <div class="row" style="align-items:center;justify-content:space-between;">
+                <button class="btn" id="trainIngestBtn">Train &amp; Index Now</button>
+                <span class="muted" id="trainIngestStatus"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+            <h3 style="margin:0;">3. Trained Knowledge Manager</h3>
+            <div class="row">
+              <div class="col" style="display:flex;flex-direction:column;gap:6px;">
+                <div style="font-weight:600;font-size:13px;">Indexed Docs &amp; Custom Skills (training_kb.db)</div>
+                <div id="trainedDocsList" class="audit-table">Loading...</div>
+              </div>
+              <div class="col" style="display:flex;flex-direction:column;gap:6px;">
+                <div style="font-weight:600;font-size:13px;">Saved Rules &amp; Q&amp;A Dataset (training_dataset.jsonl)</div>
+                <div id="trainedQaList" class="audit-table">Loading...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SYSTEM, STORAGE & SECURITY AUDIT LOGS -->
+      <section class="view" id="view-system">
+        <div class="page-wrap">
+          <div class="view-header">
+            <h2>System, Storage &amp; Security Audit Logs</h2>
+            <button class="btn secondary" id="refreshSystemBtn">Rescan Drive &amp; Logs</button>
+          </div>
+          <div class="card" id="systemDetails">Loading...</div>
+          <div class="card" id="connectPhoneCard">
+            <h3 style="margin:0 0 8px;">Connect Phone (LAN / Wi-Fi)</h3>
+            <div id="connectPhoneDetails" class="muted">Checking LAN status...</div>
+          </div>
+          <div class="card">
+            <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h3 style="margin:0;">Security Audit Log (./ui/logs/audit.jsonl)</h3>
+              <button class="btn secondary" id="refreshAuditBtn" style="padding:5px 12px;font-size:12px;">Refresh Logs</button>
+            </div>
+            <div class="audit-table" id="auditLogsView">Loading...</div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">Detected Models (./models)</h3>
+            <div id="modelsInventory">Loading...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SETTINGS, MEMORY & THEME -->
+      <section class="view" id="view-settings">
+        <div class="page-wrap">
+          <div class="view-header">
+            <h2>Settings, Persistent Memory &amp; Theme</h2>
+            <button class="btn" id="saveSettingsBtn">Save All Settings</button>
+          </div>
+          <div class="row">
+            <div class="card col" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="margin:0;">Endpoints, Models &amp; Security</h3>
+              <div><label>App Title</label><input id="cfgTitle" /></div>
+              <div>
+                <label>Mac Launcher Default LLM Profile</label>
+                <select id="cfgLlmProfile">
+                  <option value="vision">vision (Qwen3-VL-4B + mmproj — Recommended Default)</option>
+                  <option value="text">text (Qwen3-8B Coding &amp; Chat)</option>
+                  <option value="auto">auto (Prefer Qwen3-VL-4B when available)</option>
+                </select>
+              </div>
+              <div><label>LLM Endpoint</label><input id="cfgLlmUrl" /></div>
+              <div><label>ComfyUI Endpoint</label><input id="cfgComfyUrl" /></div>
+              <div class="row">
+                <div class="col" style="min-width:90px;"><label>Temperature</label><input type="number" step="0.05" id="cfgTemp" /></div>
+                <div class="col" style="min-width:90px;"><label>Top P</label><input type="number" step="0.05" id="cfgTopP" /></div>
+                <div class="col" style="min-width:90px;"><label>Repeat Penalty</label><input type="number" step="0.05" id="cfgRepeatPenalty" /></div>
+                <div class="col" style="min-width:90px;"><label>Max Tokens</label><input type="number" id="cfgMaxTokens" /></div>
+              </div>
+              <div><label>Direct-Answer System Prompt</label><textarea id="cfgSysPrompt" class="field" rows="3"></textarea></div>
+              <div style="border-top:1px solid var(--border-color);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+                <label style="color:var(--text-primary);font-weight:600;margin:0;">Few-Shot Style Examples (style_examples)</label>
+                <input id="ex1User" placeholder="Example 1 User prompt" />
+                <textarea id="ex1Assistant" class="field" rows="2" placeholder="Example 1 direct concise answer"></textarea>
+                <input id="ex2User" placeholder="Example 2 User prompt" />
+                <textarea id="ex2Assistant" class="field" rows="3" placeholder="Example 2 concise code/reasoning answer"></textarea>
+              </div>
+            </div>
+
+            <div class="card col" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="margin:0;">Persistent Local Memory (memory.json)</h3>
+              <div><label>User Preferences (one per line)</label><textarea id="memPrefs" class="field" rows="3"></textarea></div>
+              <div><label>Project Facts (one per line)</label><textarea id="memFacts" class="field" rows="3"></textarea></div>
+              <div><label>Custom Instructions</label><textarea id="memCustom" class="field" rows="2"></textarea></div>
+              <h3 style="margin:8px 0 0;">Theme &amp; Appearance</h3>
+              <div class="row">
+                <div class="col" style="min-width:110px;"><label>Accent</label><input type="color" id="cfgAccent" style="height:36px;padding:2px;" /></div>
+                <div class="col" style="min-width:110px;"><label>Primary BG</label><input type="color" id="cfgBgPrimary" style="height:36px;padding:2px;" /></div>
+                <div class="col" style="min-width:110px;"><label>Card BG</label><input type="color" id="cfgBgSecondary" style="height:36px;padding:2px;" /></div>
+              </div>
+              <div><label>Border Radius</label><input id="cfgRadius" /></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- FLOATING SCREEN SHARE PICTURE-IN-PICTURE PREVIEW -->
+  <div class="screen-pip" id="screenPip">
+    <div class="row" style="justify-content:space-between;align-items:center;">
+      <strong>🖥️ Live Screen Share</strong>
+      <button class="btn danger" id="stopShareBtn" style="padding:3px 10px;font-size:11px;">Stop</button>
+    </div>
+    <video id="screenVideo" autoplay muted playsinline></video>
+    <img id="screenFallbackImg" alt="Live screen capture" style="display:none;width:100%;height:140px;object-fit:cover;border-radius:10px;background:#000;" />
+    <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+      <input type="checkbox" id="autoAttachScreenChk" checked style="width:auto;" />
+      <span>Auto-attach frame on send</span>
+    </label>
+    <div class="row" style="align-items:center;justify-content:space-between;">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+        <input type="checkbox" id="copilotWatchChk" style="width:auto;" />
+        <span>Co-Pilot Watch</span>
+      </label>
+      <select id="copilotIntervalSel" style="width:auto;padding:2px 6px;font-size:11px;">
+        <option value="5000">5s</option>
+        <option value="10000">10s</option>
+        <option value="3000">3s</option>
+      </select>
+    </div>
+    <div class="pip-actions">
+      <button class="pip-btn" id="pipFixBtn">Fix error</button>
+      <button class="pip-btn" id="pipExplainBtn">Explain</button>
+      <button class="pip-btn" id="pipAuditBtn">Audit UI/code</button>
+    </div>
+  </div>
+
+  <!-- SKILLS BROWSER MODAL -->
+  <div class="modal-backdrop" id="skillsModal">
+    <div class="modal" style="max-width:660px;">
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Antigravity Skills Library (<span id="modalSkillsTotal">0</span>)</h3>
+        <div class="row">
+          <button class="btn secondary" id="rebuildSkillsBtn" style="padding:5px 12px;font-size:12px;">Rebuild Index</button>
+          <button class="btn secondary" id="closeSkillsModalBtn" style="padding:5px 12px;font-size:12px;">Close</button>
+        </div>
+      </div>
+      <input type="text" id="skillsSearchInput" placeholder="Search skills by name, tag, or capability (e.g. security, react, sql, python)..." />
+      <div id="skillsResultsList" style="max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
